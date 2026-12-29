@@ -27,6 +27,8 @@ python3 -m http.server 8000
 - `#latest`：最新号
 - `#week-YYYYMMDD`：その週の号（例 `#week-20261225`）。末尾に `-3` を付けると3本目のトピックから表示
 - `#theme-power` `#theme-finance` `#theme-deals` `#theme-build` `#theme-rules`：テーマ別
+- `#states`：州別の件数（`place` が「州」で終わるものを州として数える）
+- `#state-州名`：その州の記事一覧（例 `#state-テキサス州`）
 - `#archive`：バックナンバー
 - `#glossary`：用語集
 - `#about`：このサイトについて

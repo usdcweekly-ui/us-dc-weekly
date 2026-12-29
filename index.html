@@ -131,6 +131,12 @@ mark{background:var(--accent-soft);color:inherit;border-bottom:2px solid var(--a
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .tabs a{font-size:.88rem;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 14px;color:var(--muted)}
 .tabs a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.places{list-style:none;margin:22px 0 0;padding:0;max-width:560px}
+.places a{display:flex;justify-content:space-between;gap:16px;padding:10px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.places a:hover{color:var(--accent)}
+.places .mono{font-weight:600;white-space:nowrap}
+.page .sec-title{margin-top:34px}
+.page .sec-title + .places{margin-top:10px}
 .page h1{font-size:clamp(1.5rem,4vw,2rem)}
 .page .lead{color:var(--muted);margin:8px 0 0;max-width:40em}
 .gloss{margin-top:8px}
@@ -163,6 +169,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;paddi
     <nav aria-label="メニュー">
       <a href="#latest" data-nav="latest">最新号</a>
       <a href="#theme-power" data-nav="theme">テーマ別</a>
+      <a href="#states" data-nav="states">州別</a>
       <a href="#archive" data-nav="archive">バックナンバー</a>
       <a href="#glossary" data-nav="glossary">用語集</a>
       <a href="#about" data-nav="about">このサイトについて</a>
@@ -385,6 +392,40 @@ function renderTheme(slug){
   return v;
 }
 
+/* place は「テキサス州」のほか「連邦議会」のように州でないものもある。複数の州は「・」区切り */
+const placesOf = t => t.place.split(/[・、]/);
+const placeHash = p => "#state-" + encodeURIComponent(p);
+
+function renderStates(){
+  const count = new Map();
+  for (const w of DATA.weeks) for (const t of w.topics) for (const p of placesOf(t)) count.set(p, (count.get(p) || 0) + 1);
+  const sorted = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
+  const list = items => el("ul", {class:"places"}, items.map(([p, n]) =>
+    el("li", null, el("a", {href:placeHash(p)}, [el("span", {text:p}), el("span", {class:"mono", text:n + "件"})]))));
+  const others = sorted.filter(x => !x[0].endsWith("州"));
+  return el("div", {class:"page"}, [
+    el("h1", {text:"州別"}),
+    el("p", {class:"lead", text:"これまでの記事を、主な舞台になった州ごとに数えました。件数の多い順です。州名を押すと記事の一覧が出ます。"}),
+    list(sorted.filter(x => x[0].endsWith("州"))),
+    others.length ? el("h2", {class:"sec-title", text:"州に分けられない記事"}) : null,
+    others.length ? list(others) : null
+  ]);
+}
+
+function renderState(place){
+  const list = el("div", {class:"list"});
+  for (const w of weeksDesc()) w.topics.forEach((t, k) => {
+    if (placesOf(t).includes(place)) list.append(topicRow(w, t, weekHash(w) + "-" + (k + 1), t.title, t.why[0]));
+  });
+  if (!list.children.length) return renderStates();
+  return el("div", {class:"page"}, [
+    el("h1", {text:"州別：" + place}),
+    el("p", {class:"lead", text:list.children.length + "件の記事を新しい順に並べています。"}),
+    el("div", {class:"pager"}, el("a", {href:"#states", text:"← 州の一覧"})),
+    list
+  ]);
+}
+
 function renderGlossary(){
   const v = el("div", {class:"page gloss"}, [
     el("h1", {text:"用語集"}),
@@ -427,6 +468,13 @@ function route(){
     if (w && n) topic = "t" + n;
     nav = (!w || w === all[0]) ? "latest" : "archive";
   } else if (h.startsWith("theme-")){ node = renderTheme(h.slice(6)); nav = "theme"; }
+  else if (h === "states"){ node = renderStates(); nav = "states"; }
+  else if (h.startsWith("state-")){
+    let place = "";
+    try { place = decodeURIComponent(h.slice(6)); } catch (e) { /* 壊れたアドレスは州の一覧を出す */ }
+    node = renderState(place);
+    nav = "states";
+  }
   else if (h === "archive"){ node = withSearch(renderArchive()); nav = "archive"; }
   else if (h === "glossary"){ node = renderGlossary(); nav = "glossary"; }
   else if (h === "about"){ node = renderAbout(); nav = "about"; }
