@@ -4,7 +4,9 @@
 
 ## つくり
 
-- `index.html` 1ファイルに HTML・CSS・JavaScript を入れる。ビルド工程やフレームワークは足さない。
+- トップページは `index.html` 1ファイル（HTML・CSS・JavaScript）。フレームワークは足さない。
+- 検索エンジンと共有リンク用の静的ページ（`w/`、`archive/`、`glossary/`、`assets/site.css`、`sitemap.xml`）は `build.py` が `weekly.json` から作る。生成物は手で編集しない。
+- `weekly.json`、`index.html` の `<style>`、`build.py` のどれかを変えたら、必ず `python3 build.py` を実行し、生成物も同じコミットに入れる。
 - 記事のデータは `weekly.json` に置き、`index.html` が読み込む。データをHTMLに直接書かない。
 - 色・フォントは `index.html` 冒頭の `:root` のトークンを使う。ライトとダークの両方で読めること。
 - スマホ幅（約390px）で横スクロールが出ないこと。
@@ -21,11 +23,11 @@
 
 - 運営者個人が特定できる情報を、コード・コメント・コミットメッセージ・README に書かない。本名、勤務先、居住地、ほかのSNSやブログのアカウント名など。
 - コミットの作者は `usdcweekly-ui` と GitHub の noreply アドレスにする。
-- アクセスの集計は GoatCounter（`index.html` の「アクセスの集計」の部分）だけ。Cookieは使わない。ほかの解析タグ、外部への送信、フォームの送信先を勝手に足さない。
+- アクセスの集計は GoatCounter（`index.html` の「アクセスの集計」の部分と、`build.py` が静的ページに入れるタグ）だけ。Cookieは使わない。ほかの解析タグ、外部への送信、フォームの送信先を勝手に足さない。
 
 ## 確認
 
-変更したら `python3 -m http.server 8000` で開き、最新号・テーマ別・バックナンバー・用語集が表示されること、`python3 -c "import json;json.load(open('weekly.json'))"` が通ることを確かめる。
+変更したら `python3 build.py` が「ok」で終わることを確かめ、`python3 -m http.server 8000` で開き、最新号・テーマ別・バックナンバー・用語集が表示されること、`python3 -c "import json;json.load(open('weekly.json'))"` が通ることを確かめる。
 
 ## してはいけないこと
 

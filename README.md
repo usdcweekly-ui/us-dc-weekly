@@ -9,6 +9,8 @@
 |---|---|
 | `index.html` | サイト本体。見た目と動きはすべてこの1ファイル（HTML・CSS・JavaScript） |
 | `weekly.json` | 記事のデータ。週ごとのトピックと用語集 |
+| `build.py` | `weekly.json` から静的ページとサイトマップを作る |
+| `w/` `archive/` `glossary/` `assets/` `sitemap.xml` | `build.py` の生成物。手で編集しない |
 | `CLAUDE.md` | Claude Code に守ってほしいルール |
 
 ## 手元で見る
@@ -20,7 +22,21 @@ python3 -m http.server 8000
 # ブラウザで http://localhost:8000 を開く
 ```
 
-## ページの構成
+## 静的ページ
+
+検索エンジンに拾われ、記事ごとのアドレスで共有できるように、`build.py` が次のページを作ります。
+
+- `w/2026-12-25/`：その週のまとめ
+- `w/2026-12-25/3/`：その週の3本目の記事
+- `archive/`：記事一覧
+- `glossary/`：用語集
+- `sitemap.xml`：検索エンジン向けの一覧
+
+```bash
+python3 build.py   # weekly.json を変えたら必ず実行
+```
+
+## トップページの構成
 
 アドレスの `#` 以降でページが切り替わります。
 

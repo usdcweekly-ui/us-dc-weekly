@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>US DC Weekly</title>
-<meta name="description" content="米国データセンター市場の主な動きを、毎週5本、日本語でまとめています。何が起きたかと、なぜ重要かを分けて読めます。">
+<title>US DC Weekly｜米国データセンター市場の週次ニュースまとめ</title>
+<meta name="description" content="米国データセンター市場のニュースを、毎週5本、日本語でまとめています。電力、資金調達、取引、開発、規制の動きを、何が起きたかとなぜ重要かに分けて解説します。">
+<link rel="canonical" href="https://usdcweekly-ui.github.io/us-dc-weekly/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="US DC Weekly｜米国データセンター市場を、毎週5本で">
-<meta property="og:description" content="米国データセンター市場の主な動きを、毎週5本、日本語でまとめています。何が起きたかと、なぜ重要かを分けて読めます。">
+<meta property="og:site_name" content="US DC Weekly">
+<meta property="og:title" content="US DC Weekly｜米国データセンター市場の週次ニュースまとめ">
+<meta property="og:description" content="米国データセンター市場のニュースを、毎週5本、日本語でまとめています。電力、資金調達、取引、開発、規制の動きを、何が起きたかとなぜ重要かに分けて解説します。">
+<meta property="og:url" content="https://usdcweekly-ui.github.io/us-dc-weekly/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"US DC Weekly","alternateName":"米国データセンター市場の週次ニュースまとめ","url":"https://usdcweekly-ui.github.io/us-dc-weekly/","inLanguage":"ja","description":"米国データセンター市場のニュースを、毎週5本、日本語でまとめています。電力、資金調達、取引、開発、規制の動きを、何が起きたかとなぜ重要かに分けて解説します。"}</script>
 <meta name="claude:search" content="米国データセンター市場の週次ニュースまとめ（日本語）。毎週5本のトピックを「何が起きたか」と「なぜ重要か」に分けて読み、今週の見立て、テーマ別の一覧、バックナンバー、用語集に切り替えられる。青緑を基調にした落ち着いたニュースダイジェストのサイト。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,6 +164,8 @@ mark{background:var(--accent-soft);color:inherit;border-bottom:2px solid var(--a
 .about ul{padding-left:1.2em;max-width:42em}
 .about li{margin:8px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;padding:18px 0 40px}
+.footlinks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}
+.perma{margin-top:8px}
 .err{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px}
 @media (max-width:680px){
   .cols{grid-template-columns:minmax(0,1fr)}
@@ -188,7 +195,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;paddi
   </div>
 </header>
 <main><div class="wrap" id="view"><p class="eyebrow">読み込み中…</p></div></main>
-<footer><div class="wrap" id="foot">公開情報をもとにしたまとめです。投資の助言ではありません。</div></footer>
+<footer><div class="wrap" id="foot">公開情報をもとにしたまとめです。投資の助言ではありません。</div>
+<div class="wrap footlinks"><a href="https://usdcweekly-ui.github.io/us-dc-weekly/archive/">記事一覧</a><a href="https://usdcweekly-ui.github.io/us-dc-weekly/glossary/">用語集（1ページ版）</a></div></footer>
 
 <script>
 const TAGS = [
@@ -200,6 +208,7 @@ const TAGS = [
 ];
 const tagOf = n => TAGS.find(t => t.name === n);
 let DATA = null;
+const SITE = "https://usdcweekly-ui.github.io/us-dc-weekly/"; // 静的ページ（build.py が作る）へのリンクに使う
 
 function el(tag, attrs, kids){
   const e = document.createElement(tag);
@@ -359,12 +368,13 @@ function renderWeek(w, latest){
           el("div", {class:"why"}, [el("h4", {text:"なぜ重要か（日本の読者向け）"}), bullets(t.why)])
         ]),
         el("div", {class:"src"}, ["出典", el("ul", null, t.sources.map(s =>
-          el("li", null, el("a", {href:s.u, rel:"noopener", text:s.t}))))])
+          el("li", null, el("a", {href:s.u, rel:"noopener", text:s.t})))),
+          el("div", {class:"perma"}, el("a", {href:SITE + "w/" + w.id + "/" + (k + 1) + "/", text:"この記事だけのページ（共有用）"}))])
       ])
     ]));
   });
   topics.addEventListener("click", e => {
-    const a = e.target.closest(".src a");
+    const a = e.target.closest(".src li a");
     if (a) countEvent("source/" + weekHash(w).slice(1) + "-" + a.closest("article").id.slice(1));
   });
   v.append(topics);
