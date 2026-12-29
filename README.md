@@ -25,11 +25,13 @@ python3 -m http.server 8000
 アドレスの `#` 以降でページが切り替わります。
 
 - `#latest`：最新号
-- `#week-YYYYMMDD`：その週の号（例 `#week-20261225`）
+- `#week-YYYYMMDD`：その週の号（例 `#week-20261225`）。末尾に `-3` を付けると3本目のトピックから表示
 - `#theme-power` `#theme-finance` `#theme-deals` `#theme-build` `#theme-rules`：テーマ別
 - `#archive`：バックナンバー
 - `#glossary`：用語集
 - `#about`：このサイトについて
+
+最新号・各週の号・バックナンバーには検索ボックスがあり、全号の見出しと本文を探せます（ブラウザの中だけで動き、入力した言葉は外に送りません）。
 
 ## weekly.json の形
 

@@ -99,6 +99,19 @@ main{padding:36px 0 56px}
 .src ul{list-style:none;margin:4px 0 0;padding:0}
 .src li{margin:2px 0;overflow-wrap:anywhere}
 
+/* 検索 */
+[hidden]{display:none!important}
+.search{margin-bottom:28px}
+.search label{display:block;font-size:.86rem;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-bottom:6px}
+.search .field{position:relative;max-width:560px}
+.search input{appearance:none;-webkit-appearance:none;width:100%;height:48px;margin:0;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:8px;padding:0 84px 0 14px}
+.search input::placeholder{color:var(--muted);opacity:1}
+.search input::-webkit-search-cancel-button{display:none}
+.search input:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.search button{position:absolute;right:2px;top:2px;height:44px;padding:0 14px;appearance:none;border:0;background:none;font:inherit;font-size:.86rem;color:var(--accent);cursor:pointer}
+.search [role="status"]{margin:8px 0 0;font-size:.86rem;color:var(--muted)}
+mark{background:var(--accent-soft);color:inherit;border-bottom:2px solid var(--accent)}
+
 /* 一覧 */
 .list{margin-top:22px}
 .wk{border-top:1px solid var(--line);padding:20px 0}
@@ -194,6 +207,96 @@ function chips(t){
 }
 function bullets(items){ return el("ul", null, items.map(s => el("li", {text:s}))); }
 
+/* 一覧の1行。title と body は文字列か、el() で作った要素の配列 */
+function topicRow(w, t, href, title, body){
+  return el("div", {class:"row"}, [
+    el("div", null, [el("h3", null, el("a", {href:href}, title)), el("p", null, body)]),
+    el("div", null, [el("div", {class:"v", text:t.key}), el("div", {class:"w", text:w.range + "・" + t.place})])
+  ]);
+}
+
+/* 検索：全角と半角、大文字と小文字、ひらがなとカタカナ、桁区切りのコンマの違いは無視する */
+const fold = s => s.normalize("NFKC").toLowerCase().replace(/,/g, "")
+  .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+const has = (s, term) => fold(s).includes(term);
+
+function highlight(s, terms){
+  let folded = "", pos = 0;
+  const from = [], to = [];
+  for (const c of s){
+    const f = fold(c);
+    for (let i = 0; i < f.length; i++){ from.push(pos); to.push(pos + c.length); }
+    folded += f;
+    pos += c.length;
+  }
+  const hit = new Array(s.length).fill(false);
+  for (const term of terms)
+    for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1))
+      hit.fill(true, from[i], to[i + term.length - 1]);
+  const out = [];
+  for (let i = 0, j; i < s.length; i = j){
+    for (j = i + 1; j < s.length && hit[j] === hit[i]; j++);
+    out.push(hit[i] ? el("mark", {text:s.slice(i, j)}) : s.slice(i, j));
+  }
+  return out;
+}
+
+/* 一致した語がいちばん多い段落を、事実か解釈かの見出し付きで抜き出す */
+function excerpt(lines, terms){
+  const score = l => terms.filter(x => has(l[1], x)).length;
+  const best = lines.reduce((a, b) => score(b) > score(a) ? b : a);
+  return [best[0] + "：", ...highlight(best[1], terms)];
+}
+
+function searchRows(terms){
+  const rows = [];
+  const match = parts => terms.every(x => parts.some(s => has(s, x)));
+  for (const w of weeksDesc()){
+    w.topics.forEach((t, k) => {
+      if (!match([t.title, t.key, t.keyLabel, t.place, ...t.what, ...t.why])) return;
+      const lines = [...t.what.map(s => ["何が起きたか", s]), ...t.why.map(s => ["なぜ重要か", s]), ["数字", t.key + " " + t.keyLabel]];
+      rows.push(topicRow(w, t, weekHash(w) + "-" + (k + 1), highlight(t.title, terms), excerpt(lines, terms)));
+    });
+    if (match(w.outlook)) rows.push(el("div", {class:"row"}, el("div", null, [
+      el("h3", null, el("a", {href:weekHash(w), text:"今週の見立て（" + w.label + "）"})),
+      el("p", null, excerpt(w.outlook.map(s => ["筆者の読み方", s]), terms))
+    ])));
+  }
+  return rows;
+}
+
+function withSearch(page){
+  const input = el("input", {type:"search", id:"q", placeholder:"例：テキサス 原発", enterkeyhint:"search", autocomplete:"off", autocapitalize:"off", spellcheck:"false"});
+  const clear = el("button", {type:"button", text:"クリア", "aria-label":"検索をクリア"});
+  const status = el("p", {role:"status"});
+  const results = el("div", {class:"list"});
+  const update = () => {
+    const terms = fold(input.value).split(/\s+/).filter(Boolean);
+    const rows = terms.length ? searchRows(terms) : [];
+    clear.hidden = !input.value;
+    page.hidden = terms.length > 0;
+    results.hidden = !rows.length;
+    results.replaceChildren(...rows);
+    status.textContent = !terms.length ? "" : rows.length ? rows.length + "件見つかりました"
+      : "見つかりませんでした。別の言葉か、短い言葉で試してください。";
+  };
+  input.addEventListener("input", update);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) input.blur(); // スマホのキーボードを閉じる
+  });
+  clear.addEventListener("click", () => { input.value = ""; update(); input.focus(); });
+  input.value = (history.state && history.state.q) || "";
+  update();
+  return el("div", null, [
+    el("div", {class:"search", role:"search"}, [
+      el("label", {for:"q", text:"記事を検索（全号の見出しと本文）"}),
+      el("div", {class:"field"}, [input, clear]),
+      status
+    ]),
+    results, page
+  ]);
+}
+
 function renderWeek(w, latest){
   const all = weeksDesc(), i = all.indexOf(w);
   const v = el("div");
@@ -276,13 +379,7 @@ function renderTheme(slug){
   const list = el("div", {class:"list"});
   for (const w of weeksDesc()) for (const t of w.topics){
     if (!t.tags.includes(g.name)) continue;
-    list.append(el("div", {class:"row"}, [
-      el("div", null, [
-        el("h3", null, el("a", {href:weekHash(w), text:t.title})),
-        el("p", {text:t.why[0]})
-      ]),
-      el("div", null, [el("div", {class:"v", text:t.key}), el("div", {class:"w", text:w.range + "・" + t.place})])
-    ]));
+    list.append(topicRow(w, t, weekHash(w), t.title, t.why[0]));
   }
   v.append(list);
   return v;
@@ -321,22 +418,39 @@ function renderAbout(){
 function route(){
   const h = (location.hash || "#latest").slice(1);
   const view = document.getElementById("view");
-  let node, nav = "latest";
+  let node, nav = "latest", topic = "";
   const all = weeksDesc();
   if (h.startsWith("week-")){
-    const w = all.find(x => x.id.replace(/-/g, "") === h.slice(5));
-    node = renderWeek(w || all[0], !w || w === all[0]);
+    const [id, n] = h.slice(5).split("-");
+    const w = all.find(x => x.id.replace(/-/g, "") === id);
+    node = withSearch(renderWeek(w || all[0], !w || w === all[0]));
+    if (w && n) topic = "t" + n;
     nav = (!w || w === all[0]) ? "latest" : "archive";
   } else if (h.startsWith("theme-")){ node = renderTheme(h.slice(6)); nav = "theme"; }
-  else if (h === "archive"){ node = renderArchive(); nav = "archive"; }
+  else if (h === "archive"){ node = withSearch(renderArchive()); nav = "archive"; }
   else if (h === "glossary"){ node = renderGlossary(); nav = "glossary"; }
   else if (h === "about"){ node = renderAbout(); nav = "about"; }
-  else node = renderWeek(all[0], true);
+  else node = withSearch(renderWeek(all[0], true));
   view.replaceChildren(node);
   document.querySelectorAll("nav a").forEach(a => {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   window.scrollTo(0, 0);
+  const target = topic && document.getElementById(topic);
+  if (target) target.scrollIntoView();
+}
+
+/* リンクで移る前に検索語を履歴に残し、「戻る」で検索結果に戻れるようにする */
+function onLinkClick(e){
+  const a = e.target.closest("a[href^='#']");
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (a.getAttribute("href") === location.hash){ // 同じアドレスでは hashchange が起きない
+    history.replaceState(null, "");
+    route();
+    return;
+  }
+  const q = document.getElementById("q");
+  if (q) history.replaceState(q.value ? {q:q.value} : null, "");
 }
 
 fetch("weekly.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
@@ -346,6 +460,7 @@ fetch("weekly.json").then(r => { if (!r.ok) throw new Error(r.status); return r.
     "公開情報をもとにしたまとめです。投資の助言ではありません。　最新号：" + latest.label + "（全" + DATA.weeks.length + "週）";
   route();
   addEventListener("hashchange", route);
+  document.addEventListener("click", onLinkClick);
 }).catch(() => {
   document.getElementById("view").replaceChildren(
     el("div", {class:"err", text:"記事のデータを読み込めませんでした。ページを開き直してください。"}));
