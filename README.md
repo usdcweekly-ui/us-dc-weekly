@@ -1,1 +1,69 @@
 # us-dc-weekly
+
+米国データセンター市場の週次まとめサイト「US DC Weekly」（日本語）のソースです。
+毎週5本のトピックを「何が起きたか」と「なぜ重要か」に分けて載せます。
+
+## ファイル
+
+| ファイル | 役割 |
+|---|---|
+| `index.html` | サイト本体。見た目と動きはすべてこの1ファイル（HTML・CSS・JavaScript） |
+| `weekly.json` | 記事のデータ。週ごとのトピックと用語集 |
+| `CLAUDE.md` | Claude Code に守ってほしいルール |
+
+## 手元で見る
+
+`index.html` は `weekly.json` を読み込むので、ファイルを直接開くのではなく、簡易サーバーを立てます。
+
+```bash
+python3 -m http.server 8000
+# ブラウザで http://localhost:8000 を開く
+```
+
+## ページの構成
+
+アドレスの `#` 以降でページが切り替わります。
+
+- `#latest`：最新号
+- `#week-YYYYMMDD`：その週の号（例 `#week-20261225`）
+- `#theme-power` `#theme-finance` `#theme-deals` `#theme-build` `#theme-rules`：テーマ別
+- `#archive`：バックナンバー
+- `#glossary`：用語集
+- `#about`：このサイトについて
+
+## weekly.json の形
+
+```json
+{
+  "updated": "2026-12-25",
+  "weeks": [
+    {
+      "id": "2026-12-25",
+      "label": "2026年12月25日週",
+      "range": "12/19〜12/25",
+      "outlook": ["今週の見立て（3行）"],
+      "topics": [
+        {
+          "title": "見出し",
+          "key": "16.3GW",
+          "keyLabel": "供給力の不足",
+          "place": "米東部（PJM）",
+          "tags": ["電力"],
+          "what": ["何が起きたか"],
+          "why": ["なぜ重要か"],
+          "sources": [{ "t": "出典のタイトル", "u": "https://..." }]
+        }
+      ]
+    }
+  ],
+  "glossary": [{ "term": "PPA", "group": "電力", "def": "電力購入契約。" }]
+}
+```
+
+- `weeks` は古い週が先、新しい週が後。
+- `tags` は「電力」「資金調達」「取引・賃貸」「開発・建設」「規制・地元」の5つだけ。
+- `glossary` の `group` は「事業者」「電力」「不動産」「規制」「資金」のどれか。
+
+## 状態
+
+試作版・非公開。
