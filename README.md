@@ -30,6 +30,7 @@ python3 -m http.server 8000
 - `#states`：州別の件数（`place` が「州」で終わるものを州として数える）
 - `#state-州名`：その州の記事一覧（例 `#state-テキサス州`）
 - `#archive`：バックナンバー
+- `#month-YYYYMM`：月ごとのまとめ（例 `#month-202612`）。週の最終日（`id`）の月に入れる
 - `#glossary`：用語集
 - `#about`：このサイトについて
 
