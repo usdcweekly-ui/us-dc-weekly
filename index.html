@@ -339,7 +339,10 @@ function renderWeek(w, latest){
       el("span", {class:"l", text:t.keyLabel}),
       el("span", {class:"p", text:t.place})
     ]);
-    b.addEventListener("click", () => document.getElementById("t" + (k + 1)).scrollIntoView({behavior:"smooth", block:"start"}));
+    b.addEventListener("click", () => {
+      document.getElementById("t" + (k + 1)).scrollIntoView({behavior:"smooth", block:"start"});
+      countEvent("tile/" + weekHash(w).slice(1) + "-" + (k + 1));
+    });
     grid.append(b);
   });
   v.append(el("section", {class:"keys"}, [el("h2", {text:"今週の数字"}), grid]));
@@ -359,6 +362,10 @@ function renderWeek(w, latest){
           el("li", null, el("a", {href:s.u, rel:"noopener", text:s.t}))))])
       ])
     ]));
+  });
+  topics.addEventListener("click", e => {
+    const a = e.target.closest(".src a");
+    if (a) countEvent("source/" + weekHash(w).slice(1) + "-" + a.closest("article").id.slice(1));
   });
   v.append(topics);
   return v;
@@ -497,9 +504,39 @@ function renderAbout(){
       "「何が起きたか」は出典にある事実、「なぜ重要か」と「今週の見立て」は筆者の読み方です。色を変えて分けています。",
       "数字は出典が出た時点のものです。その後の変更は反映していない場合があります。",
       "投資の助言ではありません。判断はご自身でお願いします。",
-      "毎週金曜（米国東部時間）までの1週間を対象に、金曜の夕方に更新します。"
+      "毎週金曜（米国東部時間）までの1週間を対象に、金曜の夕方に更新します。",
+      "どのページが読まれたかを数えるために GoatCounter を使っています。Cookieは使わず、個人を特定する情報は集めていません。"
     ].map(s => el("li", {text:s})))
   ]);
+}
+
+/* アクセスの集計（GoatCounter）。公開サイトでだけ動かし、手元やプレビューでは数えない。
+   ページは「/latest」「/week-20261225」「/theme-power」のように # 以降をそのまま名前にする。
+   イベントは「tile/…」（今週の数字を押した）と「source/…」（出典を開いた）の2種類。 */
+const COUNT_HOST = "usdcweekly-ui.github.io";
+let lastCounted = "";
+function viewPath(){
+  let h = (location.hash || "#latest").slice(1);
+  try { h = decodeURIComponent(h); } catch (e) { /* 壊れたアドレスはそのまま数える */ }
+  return "/" + h;
+}
+function countView(){
+  const gc = window.goatcounter, path = viewPath();
+  if (!gc || !gc.count || path === lastCounted) return;
+  lastCounted = path;
+  const h1 = document.querySelector("#view h1");
+  gc.count({path:path, title:h1 ? h1.textContent : document.title});
+}
+function countEvent(name){
+  const gc = window.goatcounter;
+  if (gc && gc.count) gc.count({path:name, title:name, event:true});
+}
+if (location.hostname === COUNT_HOST){
+  window.goatcounter = {no_onload:true};
+  const s = el("script", {src:"https://gc.zgo.at/count.js", "data-goatcounter":"https://usdcweekly.goatcounter.com/count"});
+  s.async = true;
+  s.addEventListener("load", () => { if (DATA) countView(); });
+  document.head.append(s);
 }
 
 function route(){
@@ -537,6 +574,7 @@ function route(){
   window.scrollTo(0, 0);
   const target = topic && document.getElementById(topic);
   if (target) target.scrollIntoView();
+  countView();
 }
 
 /* リンクで移る前に検索語を履歴に残し、「戻る」で検索結果に戻れるようにする */
